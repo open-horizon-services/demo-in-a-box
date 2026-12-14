@@ -440,6 +440,9 @@ The hub VM uses `scripts/install-exchange.sh` as a wrapper around the upstream `
    - CSS: `testing` (configurable via `CSS_IMAGE_TAG`)
 - Exchange: `testing` (configurable via `EXCHANGE_IMAGE_TAG`)
    - MongoDB: `4.0.6` (configurable via `MONGO_IMAGE_TAG`)
+   - Exchange image name: `quay.io/open-horizon/exchange-ubi` (configurable via `EXCHANGE_IMAGE_NAME`)
+
+   The `exchange-ubi` image requires an x86-64-v3 CPU. The wrapper checks the hub VM's CPU flags before deploying and fails fast with instructions if they are missing (otherwise the exchange-api container crash-loops with `Fatal glibc error: CPU does not support x86-64-v3`); use `EXCHANGE_IMAGE_NAME=quay.io/open-horizon/exchange-alpine` on older CPUs.
 3. **Credential Extraction** — Parses deployment output and extracts 6 credential sets into separate files
 4. **Health Verification** — Waits for Exchange, CSS, and AgBot to become healthy with configurable timeouts:
    - `EXCHANGE_TIMEOUT` — Exchange health check timeout in iterations (default: 30, 10s each = 5min)

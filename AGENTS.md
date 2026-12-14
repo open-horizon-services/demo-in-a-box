@@ -75,6 +75,7 @@ Set before `make init`:
 - `SERVICE_TIMEOUT` — CSS/AgBot health check timeout in iterations (default: 60, 10s each = 10min)
 - `CSS_IMAGE_TAG` — CSS container image version (default: testing)
 - `EXCHANGE_IMAGE_TAG` — Exchange container image version (default: testing)
+- `EXCHANGE_IMAGE_NAME` — Exchange container image (default: quay.io/open-horizon/exchange-ubi; use quay.io/open-horizon/exchange-alpine on CPUs without x86-64-v3 — install-exchange.sh preflights this)
 
 **Removed variables (no longer exist):**
 - `BOX_VERSION`, `BOX_NAME`, `HUB_BOX_NAME`, `AGENT_BOX_NAME` — box pipeline removed
