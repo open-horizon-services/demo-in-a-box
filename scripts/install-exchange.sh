@@ -30,6 +30,50 @@ log_debug() {
     echo "[DEBUG] $*"
 }
 
+# The exchange-ubi image requires the x86-64-v3 CPU baseline. On a host
+# without it (some older cloud VM types) the exchange-api container
+# crash-loops with "Fatal glibc error: CPU does not support x86-64-v3"
+# after the full hub deployment has run (issue #43). Detect that here,
+# before anything is deployed, and fail with the working alternative:
+# EXCHANGE_IMAGE_NAME is exported above and honored by deploy-mgmt-hub.sh
+# (its default is also exchange-ubi), and the exchange-alpine image runs
+# on older CPUs. EXCHANGE_CPUINFO overrides the cpuinfo path for
+# containers/tests where /proc/cpuinfo is masked.
+check_exchange_cpu_compat() {
+    case "$(uname -m)" in
+        x86_64|amd64) ;;
+        *) return 0 ;;
+    esac
+    case "$EXCHANGE_IMAGE_NAME" in
+        *exchange-ubi*) ;;
+        *) return 0 ;;
+    esac
+
+    local cpuinfo="${EXCHANGE_CPUINFO:-/proc/cpuinfo}"
+    [ -r "$cpuinfo" ] || return 0
+    local flags
+    flags=$(grep -m1 '^flags' "$cpuinfo" 2>/dev/null || true)
+    [ -n "$flags" ] || return 0
+
+    local missing="" flag
+    for flag in avx avx2 bmi1 bmi2 f16c fma lzcnt movbe xsave; do
+        case " $flags " in
+            *" $flag "*) ;;
+            *) missing="$missing $flag" ;;
+        esac
+    done
+
+    if [ -n "$missing" ]; then
+        log_error "This host's CPU does not meet the x86-64-v3 baseline required by ${EXCHANGE_IMAGE_NAME} (missing:$missing)."
+        log_error "The Exchange container would crash-loop with 'Fatal glibc error: CPU does not support x86-64-v3'."
+        log_error "Re-run with the alpine-based image, which supports older CPUs:"
+        log_error "  EXCHANGE_IMAGE_NAME=quay.io/open-horizon/exchange-alpine make init"
+        exit 1
+    fi
+    log_info "CPU meets the x86-64-v3 baseline required by ${EXCHANGE_IMAGE_NAME}"
+}
+check_exchange_cpu_compat
+
 # Rollback function
 rollback_deployment() {
     log_error "Rolling back deployment..."
